@@ -4,19 +4,19 @@
  *
  * 控制内容：
  * - 顶栏：期号 No.39、上海日期、时钟、明暗主题切换；
- * - 主体：大字名字、介绍、本期导读、每日一言；
+ * - 主体：大字名字、介绍、最新导读、每日一言；
  * - 右侧：按日期轮换的官方初音插画与 CC BY-NC 图注；
  * - 装饰：巨型 39 水印、左侧书脊线与竖排标签；
  * - 底部：滚动到目录的提示。
  *
  * 数据来源：
- * - entries.ts  本期导读
+ * - entries.ts  最新导读
  * - artworks.ts 封面插画
  * - time.ts     构建时的日期兜底
  */
 import DailyQuote from "./DailyQuote.astro";
 import { artworks } from "../data/artworks";
-import { getEntries } from "../data/entries";
+import { getFeaturedEntry } from "../data/entries";
 import { formatDate, getShanghaiParts } from "../lib/time";
 
 // 构建时的日期，只用于无 JS 兜底；有 JS 时由 clock.ts 更新。
@@ -24,12 +24,10 @@ const build = getShanghaiParts();
 const buildDate = formatDate(build);
 const year = new Date().getFullYear();
 
-// 本期导读取排序后的第一条 live 条目；没有 live 条目时整块不渲染。
-const allEntries = getEntries();
-const featuredIndex = allEntries.findIndex((entry) => entry.status === "live");
-const featuredEntry = featuredIndex >= 0 ? allEntries[featuredIndex] : undefined;
-const featured = featuredEntry?.status === "live" ? featuredEntry : undefined;
-const featuredNumber = String(featuredIndex + 1).padStart(2, "0");
+// 最新导读由数据层取排序后的最后一条 live 条目；没有 live 条目时整块不渲染。
+const featuredMatch = getFeaturedEntry();
+const featured = featuredMatch?.entry;
+const featuredNumber = String((featuredMatch?.index ?? -1) + 1).padStart(2, "0");
 ---
 
 <header class="cover" id="top">
@@ -67,18 +65,18 @@ const featuredNumber = String(featuredIndex + 1).padStart(2, "0");
 	</div>
 
 	<div class="cover-body">
-		<!-- 左栏：名字 / 介绍 / 本期导读 / 每日一言 -->
+		<!-- 左栏：名字 / 介绍 / 最新导读 / 每日一言 -->
 		<div class="intro">
 			<h1 class="name">Jsen<span class="dot" aria-hidden="true">.</span></h1>
 			<p class="tagline">
 				<span class="dash" aria-hidden="true"></span>一切都从此开始
 			</p>
 
-			<!-- 本期导读：把第一个可用子域当作封面头条 -->
+			<!-- 最新导读：把最后添加的可用子域当作封面头条 -->
 			{
 				featured && (
 					<a class="cover-line" href={featured.url}>
-						<span class="cover-line-index">本期 / {featuredNumber}</span>
+						<span class="cover-line-index">最新 / {featuredNumber}</span>
 						<span class="cover-line-main">
 							<span class="cover-line-title">{featured.title}</span>
 							<span class="cover-line-desc">{featured.description}</span>
@@ -320,7 +318,7 @@ const featuredNumber = String(featuredIndex + 1).padStart(2, "0");
 		background: var(--teal);
 	}
 
-	/* 本期导读：像杂志封面上的头条，最多 36rem 宽 */
+	/* 最新导读：像杂志封面上的头条，最多 36rem 宽 */
 	.cover-line {
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr) auto;

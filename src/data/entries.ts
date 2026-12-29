@@ -4,7 +4,7 @@
  * 文件职责：
  * - 定义目录条目的 TypeScript 形状；
  * - 维护实际子域列表；
- * - 提供按上线日期稳定排序的 getEntries()。
+ * - 提供按上线日期稳定排序的 getEntries() 与最新可用子域选择。
  *
  * 新增子域：在 entries 数组里加一项即可，编号、计数、搜索和键盘导航会自动生效。
  */
@@ -84,7 +84,28 @@ export const entries: SubdomainEntry[] = [
  * 编号由调用方按返回位置生成，所以搜索过滤时只隐藏行、不重新编号。
  */
 export function getEntries(): SubdomainEntry[] {
-	return entries
+	return sortEntries(entries);
+}
+
+/**
+ * 取最新上线的可用子域，返回目录编号对应的位置。
+ *
+ * 按 added 升序排列后取最后一条 live：上线日期越晚越靠后，
+ * 同一天则数组中靠后的条目优先；较新的筹备中条目会被跳过。
+ */
+export function getFeaturedEntry(
+	list: readonly SubdomainEntry[] = entries,
+): { entry: LiveEntry; index: number } | undefined {
+	const sorted = sortEntries(list);
+	const index = sorted.findLastIndex((entry) => entry.status === "live");
+	const entry = sorted[index];
+	if (!entry || entry.status !== "live") return undefined;
+	return { entry, index };
+}
+
+/** 按 added 升序稳定排序；同一天保持传入顺序。 */
+function sortEntries(list: readonly SubdomainEntry[]): SubdomainEntry[] {
+	return list
 		.map((entry, index) => ({ entry, index }))
 		.sort(
 			(a, b) =>

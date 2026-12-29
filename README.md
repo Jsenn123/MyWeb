@@ -4,10 +4,10 @@
 
 `huangjiesen.com` 的个人子域入口，页面由两部分组成：
 
-1. **封面**：名字、介绍、本期导读、每日一言、按日期轮换的初音插画；
+1. **封面**：名字、介绍、最新导读、每日一言、按日期轮换的初音插画；
 2. **目录**：全部子域索引，支持中文 / 英文 / 拼音搜索与键盘导航。
 
-新增一个子域只需要改 `src/data/entries.ts`，编号、计数、搜索、键盘导航会自动生效。
+新增一个子域只需要改 `src/data/entries.ts`，编号、计数、搜索、键盘导航和封面「最新」导读会自动生效。
 
 ## 技术栈
 
@@ -57,6 +57,7 @@ docs/superpowers/specs/   设计说明
 | `pnpm build`    | 构建到 `dist/client/`（Cloudflare） |
 | `pnpm preview`  | 预览构建结果             |
 | `pnpm check`    | Astro / TypeScript 检查  |
+| `pnpm test`     | 测试封面「最新」子域选择规则 |
 | `pnpm generate-types` | 生成 Cloudflare 类型 |
 
 ## 新增子域
