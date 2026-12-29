@@ -60,6 +60,17 @@ export const entries: SubdomainEntry[] = [
 		status: "live",
 		added: "2026-11-01",
 	},
+	{
+		slug: "study",
+		host: "study.huangjiesen.com",
+		url: "https://study.huangjiesen.com/",
+		title: "在线刷题",
+		description: "本地优先的个人题库与刷题工作台。",
+		tags: ["学习", "题库"],
+		pinyin: "zai xian shua ti",
+		status: "live",
+		added: "2026-12-29",
+	},
 ];
 
 /**
