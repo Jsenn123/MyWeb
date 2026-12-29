@@ -1,0 +1,130 @@
+---
+/**
+ * 全站文档骨架。
+ *
+ * 控制内容：
+ * - <html>/<head> 的语言、title、description、canonical、OG 等元信息；
+ * - 明暗主题的预置脚本（避免首屏闪白）；
+ * - 封面插画日期的预置脚本（避免插画切换闪烁）；
+ * - 全局样式入口、页面 slot 与页脚挂载。
+ *
+ * 页面内容由 src/pages/index.astro 通过 <slot /> 注入。
+ */
+import "../styles/global.css";
+import Footer from "../components/Footer.astro";
+import { artworks } from "../data/artworks";
+
+interface Props {
+	/** 浏览器标题；默认使用站点标题。 */
+	title?: string;
+	/** SEO / OG 描述；默认使用站点描述。 */
+	description?: string;
+}
+
+const {
+	title = "Jsen — 一切都从此开始",
+	description = "Jsen 的个人站点入口。博客与更多项目。",
+} = Astro.props;
+
+// site 在 astro.config.mjs 中固定为正式域名；这里据此生成 canonical / og:url。
+const site = Astro.site ?? new URL("https://huangjiesen.com");
+const canonical = new URL(Astro.url.pathname, site);
+---
+
+<!doctype html>
+<html lang="zh-CN" data-art-count={artworks.length}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+		<!-- 基础 SEO -->
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<meta name="author" content="Jsen" />
+		<meta name="color-scheme" content="dark light" />
+		<meta name="theme-color" content="#0f1615" />
+
+		<!--
+			主题预置脚本：必须在样式绘制前执行，避免先亮后暗的闪烁。
+			默认暗色；只有用户手动选择过亮色时才读 localStorage。
+		-->
+		<script is:inline>
+			(() => {
+				let saved = null;
+				try {
+					saved = localStorage.getItem("jsen-theme");
+				} catch {
+					// 隐私模式下无法读取，按默认暗色处理。
+				}
+				const theme = saved === "light" ? "light" : "dark";
+				document.documentElement.dataset.theme = theme;
+
+				// 同步浏览器地址栏附近的主题色。
+				const meta = document.querySelector('meta[name="theme-color"]');
+				if (meta) {
+					meta.setAttribute(
+						"content",
+						theme === "light" ? "#f7f5ef" : "#0f1615",
+					);
+				}
+			})();
+		</script>
+
+		<!--
+			封面插画预置脚本：按上海日期在 0..count-1 之间选一张。
+			在首屏绘制前把 data-art 写到 <html>，CSS 只显示对应图片，避免切换闪烁。
+			无 JS 时 CSS 回退到第 0 张。
+		-->
+		<script is:inline>
+			(() => {
+				const total = Number(document.documentElement.dataset.artCount || 0);
+				if (!total) return;
+
+				const parts = new Intl.DateTimeFormat("en-GB", {
+					timeZone: "Asia/Shanghai",
+					year: "numeric",
+					month: "2-digit",
+					day: "2-digit",
+				}).formatToParts(new Date());
+
+				const value = (type) =>
+					Number(parts.find((part) => part.type === type)?.value || 0);
+
+				// 用 UTC 天序号取模，跨时区也不会因本地时间不同而错位。
+				const day = Math.floor(
+					Date.UTC(value("year"), value("month") - 1, value("day")) /
+						86400000,
+				);
+
+				document.documentElement.dataset.art = String(
+					((day % total) + total) % total,
+				);
+			})();
+		</script>
+
+		<!-- 规范化 URL 与站点验证 -->
+		<link rel="canonical" href={canonical} />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="me" href="https://github.com/Jsenn123" />
+
+		<!-- Open Graph / 社交分享 -->
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={canonical} />
+		<meta property="og:site_name" content="Jsen" />
+		<meta property="og:locale" content="zh_CN" />
+		<meta name="twitter:card" content="summary" />
+		<meta name="generator" content={Astro.generator} />
+	</head>
+	<body>
+		<!-- 页面内容（封面 + 目录） -->
+		<slot />
+
+		<!-- 全站页脚与主题切换交互 -->
+		<Footer />
+		<script>
+			import "../scripts/theme.ts";
+		</script>
+	</body>
+</html>

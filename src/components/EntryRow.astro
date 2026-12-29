@@ -1,0 +1,258 @@
+---
+/**
+ * 目录中的单条子域记录。
+ *
+ * 控制内容：
+ * - 编号、标题、host、描述、标签、箭头；
+ * - live 渲染为可点击的 <a>，soon 渲染为不可点击的 <div> 并显示「筹备中」；
+ * - 整行的 hover / 键盘 active / focus 样式。
+ *
+ * 搜索：把 slug、host、标题、描述、标签、拼音和拼音首字母拼进 data-search，
+ * 由 scripts/directory.ts 读取，不在运行时重新解析条目结构。
+ */
+import type { SubdomainEntry } from "../data/entries";
+
+interface Props {
+	entry: SubdomainEntry;
+	index: number;
+}
+
+const { entry, index } = Astro.props;
+
+// 编号由排序后的位置生成，不写死在数据里；固定两位，方便对齐。
+const number = String(index + 1).padStart(2, "0");
+
+// 拼音首字母，例如 "bo ke" -> "bk"，让搜索支持只打首字母。
+const initials = entry.pinyin
+	.split(/\s+/)
+	.filter(Boolean)
+	.map((syllable) => syllable[0])
+	.join("");
+
+// 预先拼好搜索文本，过滤时只做一次 includes，避免每次重新组合字段。
+const searchText = [
+	entry.slug,
+	entry.host,
+	entry.title,
+	entry.description,
+	...entry.tags,
+	entry.pinyin,
+	initials,
+]
+	.join(" ")
+	.toLowerCase();
+
+// live 用链接，soon 用普通容器；两者共享同一套网格样式。
+const isLive = entry.status === "live";
+const RowTag = isLive ? "a" : "div";
+const rowAttributes = isLive ? { href: entry.url } : {};
+---
+
+<li
+	class="entry"
+	data-entry
+	data-entry-status={entry.status}
+	data-search={searchText}
+>
+	<RowTag class="entry-row" {...rowAttributes}>
+		<!-- 编号是视觉索引，读屏不重复朗读 -->
+		<span class="entry-index" aria-hidden="true">{number}</span>
+
+		<!-- 标题与 host：标题用衬线体，host 用等宽体 -->
+		<span class="entry-main">
+			<span class="entry-title" data-field>{entry.title}</span>
+			<span class="entry-host" data-field>{entry.host}</span>
+		</span>
+
+		<!-- 描述与标签：data-field 供搜索高亮替换内部文本 -->
+		<span class="entry-desc" data-field>{entry.description}</span>
+
+		<span class="entry-tags">
+			{entry.tags.map((tag) => <span data-field>{tag}</span>)}
+		</span>
+
+		<!-- live 显示外链箭头；soon 显示不可点击的「筹备中」 -->
+		{
+			isLive ? (
+				<span class="entry-arrow" aria-hidden="true">
+					↗
+				</span>
+			) : (
+				<span class="entry-status">筹备中</span>
+			)
+		}
+	</RowTag>
+</li>
+
+<style>
+	/* 行骨架：用负 margin 让 hover 背景延伸到内容两端 */
+	.entry {
+		--row-pad: clamp(8px, 1.6vw, 16px);
+		border-bottom: 1px solid var(--line);
+	}
+
+	.entry-row {
+		display: grid;
+		grid-template-columns: 3.5rem minmax(0, 1.1fr) minmax(0, 1.4fr) auto auto;
+		gap: 24px;
+		align-items: baseline;
+		padding: 26px var(--row-pad);
+		margin-inline: calc(var(--row-pad) * -1);
+		color: inherit;
+		text-decoration: none;
+		transition: background-color 150ms var(--ease);
+	}
+
+	/* 鼠标 hover 与键盘 active 共用同一套背景视觉 */
+	.entry-row:hover,
+	.entry[data-active] .entry-row {
+		background: var(--surface);
+	}
+
+	/* 编号：等宽、tabular figures，保证多行时数字对齐 */
+	.entry-index {
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		color: var(--teal-ink);
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.05em;
+	}
+
+	.entry-main {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		min-width: 0;
+	}
+
+	.entry-title {
+		font-family: var(--font-display);
+		font-size: clamp(1.3rem, 2vw, 1.6rem);
+		font-weight: 400;
+		line-height: 1.3;
+	}
+
+	/* hover / active 时给标题加青色下划线 */
+	.entry-row:hover .entry-title,
+	.entry[data-active] .entry-title {
+		text-decoration: underline;
+		text-decoration-color: var(--teal);
+		text-decoration-thickness: 1px;
+		text-underline-offset: 6px;
+	}
+
+	.entry-host {
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		color: var(--ink-soft);
+		overflow-wrap: anywhere;
+	}
+
+	.entry-desc {
+		margin: 0;
+		font-size: 0.95rem;
+		line-height: 1.7;
+		color: var(--ink-soft);
+	}
+
+	.entry-tags {
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		color: var(--ink-soft);
+		white-space: nowrap;
+	}
+
+	.entry-tags span + span::before {
+		content: " · ";
+	}
+
+	/* 箭头：hover / active 时向右上移动并变青 */
+	.entry-arrow {
+		justify-self: end;
+		font-family: var(--font-mono);
+		color: var(--ink-soft);
+		transition:
+			transform 150ms var(--ease),
+			color 150ms var(--ease);
+	}
+
+	.entry-row:hover .entry-arrow,
+	.entry[data-active] .entry-arrow {
+		transform: translate(3px, -3px);
+		color: var(--teal-ink);
+	}
+
+	/* 筹备中标签：只出现在 soon 行 */
+	.entry-status {
+		justify-self: end;
+		font-family: var(--font-mono);
+		font-size: 0.65rem;
+		color: var(--pink-ink);
+		white-space: nowrap;
+	}
+
+	/* soon 行整体降低透明度，但仍然可被搜索到 */
+	.entry[data-entry-status="soon"] .entry-index,
+	.entry[data-entry-status="soon"] .entry-title,
+	.entry[data-entry-status="soon"] .entry-host,
+	.entry[data-entry-status="soon"] .entry-desc,
+	.entry[data-entry-status="soon"] .entry-tags {
+		opacity: 0.55;
+	}
+
+	.entry-row:focus-visible {
+		outline: 2px solid var(--teal-ink);
+		outline-offset: 2px;
+	}
+
+	/* 1023px：标签移到描述下方，避免中间列过窄 */
+	@media (max-width: 1023px) {
+		.entry-row {
+			grid-template-columns: 3rem minmax(0, 1.2fr) minmax(0, 1fr) auto;
+			grid-template-areas:
+				"index main desc arrow"
+				". tags tags tags";
+			row-gap: 10px;
+		}
+
+		.entry-index {
+			grid-area: index;
+		}
+
+		.entry-main {
+			grid-area: main;
+		}
+
+		.entry-desc {
+			grid-area: desc;
+		}
+
+		.entry-tags {
+			grid-area: tags;
+		}
+
+		.entry-arrow,
+		.entry-status {
+			grid-area: arrow;
+		}
+	}
+
+	/* 720px：编号 / 标题 / 箭头一行，描述和标签各自占满下一行 */
+	@media (max-width: 720px) {
+		.entry-row {
+			grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+			grid-template-areas:
+				"index main arrow"
+				". desc desc"
+				". tags tags";
+			column-gap: 12px;
+			row-gap: 8px;
+			align-items: start;
+			padding-block: 22px;
+		}
+
+		.entry-index {
+			padding-top: 0.35em;
+		}
+	}
+</style>

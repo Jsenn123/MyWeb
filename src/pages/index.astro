@@ -1,0 +1,26 @@
+---
+/**
+ * 站点首页。
+ *
+ * 文件职责：
+ * - 只做页面级组装，把「封面」和「目录」两个区块按顺序放好；
+ * - 不承载具体内容、样式或交互逻辑。
+ *
+ * 区块分工：
+ * - Cover：首屏的名字、介绍、每日一言、封面插画与滚动提示；
+ * - Directory：子域索引、搜索与键盘导航。
+ */
+import Cover from "../components/Cover.astro";
+import Directory from "../components/Directory.astro";
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout>
+	<main>
+		<!-- 首屏：个人名片式的封面 -->
+		<Cover />
+
+		<!-- 第二屏：可搜索的子域目录 -->
+		<Directory />
+	</main>
+</Layout>

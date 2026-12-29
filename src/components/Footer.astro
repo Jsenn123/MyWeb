@@ -1,0 +1,105 @@
+---
+/**
+ * 全站页脚。
+ *
+ * 控制内容：
+ * - 版权年份、非商业声明与项目版本号；
+ * - GitHub / Email / 回到顶部；
+ * - 封面插画的 CC BY-NC 署名、许可与来源链接。
+ *
+ * 署名是许可要求的一部分，不要折叠、隐藏或删掉。
+ */
+import packageJson from "../../package.json";
+
+const year = new Date().getFullYear();
+
+// 版本号只从 package.json 读取，避免页脚和包版本两处手工维护。
+const version = packageJson.version;
+---
+
+<footer class="footer">
+	<!-- 主行：版权与非商业声明、站外链接 -->
+	<div class="footer-row">
+		<p>© {year} Jsen · 非商业个人站点 · v{version}</p>
+		<nav aria-label="页脚链接">
+			<a href="https://github.com/Jsenn123" target="_blank" rel="noreferrer"
+				>GitHub</a
+			>
+			<a href="mailto:2969625400@qq.com">Email</a>
+			<a href="#top">回到顶部</a>
+		</nav>
+	</div>
+
+	<!-- 插画署名：CC BY-NC 3.0 要求可见，并注明改编（去底/缩放） -->
+	<p class="footer-credit">
+		封面插图：Hatsune Miku · Art by KEI · © Crypton Future Media, Inc. 2007 ·
+		<a
+			href="https://creativecommons.org/licenses/by-nc/3.0/"
+			target="_blank"
+			rel="license noreferrer">CC BY-NC 3.0</a
+		>
+		（Creative Commons Attribution-NonCommercial 3.0 Unported）· 基于
+		<a
+			href="https://piapro.net/license"
+			target="_blank"
+			rel="noreferrer">piapro.net/license</a
+		>
+		的官方插图，已做去底与缩放处理。
+	</p>
+</footer>
+
+<style>
+	/* 页脚骨架：纵向排列主行与许可署名 */
+	.footer {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		max-width: var(--max);
+		margin: 0 auto;
+		padding: 24px var(--gutter) 40px;
+		border-top: 1px solid var(--line);
+		font-family: var(--font-mono);
+		font-size: 0.68rem;
+		color: var(--ink-soft);
+	}
+
+	/* 主行：版权在左，导航在右 */
+	.footer-row {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 12px 24px;
+	}
+
+	.footer p {
+		margin: 0;
+	}
+
+	.footer nav {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 18px;
+	}
+
+	/* 许可署名：比主行更小、更弱，但保持可读 */
+	.footer-credit {
+		max-width: 80ch;
+		font-size: 0.6rem;
+		line-height: 1.8;
+		opacity: 0.8;
+	}
+
+	/* 页脚链接：默认只有下划线占位，hover 时出现青色下划线 */
+	.footer a {
+		text-decoration: none;
+		border-bottom: 1px solid transparent;
+		transition:
+			border-color 150ms var(--ease),
+			color 150ms var(--ease);
+	}
+
+	.footer a:hover {
+		color: var(--ink);
+		border-bottom-color: var(--teal);
+	}
+</style>

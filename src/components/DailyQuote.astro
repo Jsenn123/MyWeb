@@ -1,0 +1,142 @@
+---
+/**
+ * 每日一言。
+ *
+ * 文件职责：
+ * - 服务端先渲染本地句库第一条，保证无 JS 时也有内容；
+ * - 客户端 scripts/quote.ts 按上海日期替换为本地句；
+ * - 用户可在「本地 / API」之间切换，选择持久化在 localStorage；
+ * - API 不可用时由脚本自动回退本地。
+ *
+ * 布局：作为封面左栏的一部分，位于本期导读下方。
+ */
+import { quotes } from "../data/quotes";
+import { formatDate, getShanghaiParts } from "../lib/time";
+
+// 构建时的上海日期，只作为无 JS / JS 未执行时的兜底。
+const build = getShanghaiParts();
+const buildDate = formatDate(build);
+const first = quotes[0];
+---
+
+<aside class="quote" aria-label="每日一言" data-quote>
+	<!-- 日期行 + 语源切换：本地句库 / hitokoto.cn API -->
+	<div class="quote-meta">
+		<p class="quote-label" data-quote-date>今日 · {buildDate}</p>
+		<button
+			class="quote-source-toggle"
+			type="button"
+			data-quote-source-toggle
+			aria-label="切换每日一言语源"
+			title="本地句库 / hitokoto.cn API"
+		>
+			<span data-quote-source-label>本地</span>
+		</button>
+	</div>
+
+	<!-- data-quote-* 是 scripts/quote.ts 的挂载点 -->
+	<blockquote class="quote-text" data-quote-text>{first.text}</blockquote>
+	<p class="quote-source" data-quote-source>— {first.source}</p>
+
+	<!-- 语源切换 / API 失败时向读屏播报，视觉上隐藏 -->
+	<p
+		class="visually-hidden"
+		role="status"
+		aria-live="polite"
+		data-quote-status
+	></p>
+
+	<script>
+		import "../scripts/quote";
+	</script>
+</aside>
+
+<style>
+	/* 引文块：顶部细线 + 日期/语源行 + 引言 + 出处 */
+	.quote {
+		max-width: 40ch;
+		margin-top: clamp(28px, 4vh, 48px);
+		border-top: 1px solid var(--line);
+		padding-top: 16px;
+	}
+
+	/* 日期在左，语源切换在右 */
+	.quote-meta {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 16px;
+	}
+
+	/* 日期行：等宽小字 + 粉色方块标记 */
+	.quote-label {
+		display: flex;
+		align-items: center;
+		gap: 0.6em;
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: 0.66rem;
+		letter-spacing: 0.1em;
+		color: var(--ink-soft);
+	}
+
+	.quote-label::before {
+		content: "";
+		width: 5px;
+		height: 5px;
+		background: var(--pink);
+	}
+
+	/* 语源按钮：看起来像一条带下划线的文字链接 */
+	.quote-source-toggle {
+		padding: 0 0 2px;
+		border: 0;
+		border-bottom: 1px solid var(--line);
+		background: none;
+		font-family: var(--font-mono);
+		font-size: 0.6rem;
+		letter-spacing: 0.1em;
+		color: var(--ink-soft);
+		cursor: pointer;
+		transition:
+			color 150ms var(--ease),
+			border-color 150ms var(--ease);
+	}
+
+	.quote-source-toggle:hover {
+		color: var(--teal-ink);
+		border-bottom-color: var(--teal);
+	}
+
+	/* 请求中：降低存在感，避免被重复点击 */
+	.quote-source-toggle[data-loading="true"] {
+		opacity: 0.6;
+		cursor: wait;
+	}
+
+	/* 引言：衬线体，行宽控制在约 40 个字符，给七言/五言留出完整一行 */
+	.quote-text {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: clamp(1.05rem, 1.6vw, 1.25rem);
+		line-height: 1.7;
+		text-wrap: pretty;
+	}
+
+	/* 出处：右对齐的等宽小字 */
+	.quote-source {
+		margin: 12px 0 0;
+		text-align: right;
+		font-family: var(--font-mono);
+		font-size: 0.66rem;
+		color: var(--ink-soft);
+	}
+
+	/* 移动端：左栏变成整栏，引文占满可用宽度 */
+	@media (max-width: 860px) {
+		.quote {
+			max-width: 100%;
+		}
+	}
+</style>

@@ -1,0 +1,502 @@
+---
+/**
+ * 封面（首屏）。
+ *
+ * 控制内容：
+ * - 顶栏：期号 No.39、上海日期、时钟、明暗主题切换；
+ * - 主体：大字名字、介绍、本期导读、每日一言；
+ * - 右侧：按日期轮换的官方初音插画与 CC BY-NC 图注；
+ * - 装饰：巨型 39 水印、左侧书脊线与竖排标签；
+ * - 底部：滚动到目录的提示。
+ *
+ * 数据来源：
+ * - entries.ts  本期导读
+ * - artworks.ts 封面插画
+ * - time.ts     构建时的日期兜底
+ */
+import DailyQuote from "./DailyQuote.astro";
+import { artworks } from "../data/artworks";
+import { getEntries } from "../data/entries";
+import { formatDate, getShanghaiParts } from "../lib/time";
+
+// 构建时的日期，只用于无 JS 兜底；有 JS 时由 clock.ts 更新。
+const build = getShanghaiParts();
+const buildDate = formatDate(build);
+const year = new Date().getFullYear();
+
+// 本期导读取排序后的第一条 live 条目；没有 live 条目时整块不渲染。
+const allEntries = getEntries();
+const featuredIndex = allEntries.findIndex((entry) => entry.status === "live");
+const featuredEntry = featuredIndex >= 0 ? allEntries[featuredIndex] : undefined;
+const featured = featuredEntry?.status === "live" ? featuredEntry : undefined;
+const featuredNumber = String(featuredIndex + 1).padStart(2, "0");
+---
+
+<header class="cover" id="top">
+	<!-- 装饰层：水印、书脊与竖排标签，均不参与读屏 -->
+	<span class="issue-mark" aria-hidden="true">39</span>
+	<span class="spine-label" aria-hidden="true">PERSONAL INDEX — {year}</span>
+	<div class="spine" aria-hidden="true"></div>
+
+	<!-- 顶栏：左侧 wordmark，右侧期号 / 日期 / 时钟 / 主题切换 -->
+	<div class="topbar">
+		<a class="wordmark" href="/">Jsen</a>
+		<div class="topbar-right">
+			<p class="dateline">
+				<span class="issue">No.39</span>
+				<span class="sep" aria-hidden="true">·</span>
+				<time
+					class="today"
+					datetime={`${build.year}-${build.month}-${build.day}`}
+					data-today>{buildDate}</time
+				>
+				<span class="sep" aria-hidden="true">·</span>
+				<span class="clock" data-clock>--:--</span>
+				<span class="tz">CST</span>
+			</p>
+			<button
+				class="theme-toggle"
+				type="button"
+				data-theme-toggle
+				aria-label="切换主题"
+			>
+				<span class="theme-light">LIGHT</span>
+				<span class="theme-dark">DARK</span>
+			</button>
+		</div>
+	</div>
+
+	<div class="cover-body">
+		<!-- 左栏：名字 / 介绍 / 本期导读 / 每日一言 -->
+		<div class="intro">
+			<h1 class="name">Jsen<span class="dot" aria-hidden="true">.</span></h1>
+			<p class="tagline">
+				<span class="dash" aria-hidden="true"></span>一切都从此开始
+			</p>
+
+			<!-- 本期导读：把第一个可用子域当作封面头条 -->
+			{
+				featured && (
+					<a class="cover-line" href={featured.url}>
+						<span class="cover-line-index">本期 / {featuredNumber}</span>
+						<span class="cover-line-main">
+							<span class="cover-line-title">{featured.title}</span>
+							<span class="cover-line-desc">{featured.description}</span>
+						</span>
+						<span class="cover-line-arrow" aria-hidden="true">
+							↗
+						</span>
+					</a>
+				)
+			}
+
+			<DailyQuote />
+		</div>
+
+		<!-- 右栏：插画与署名；具体显示哪张由 Layout.astro 设置的 html[data-art] 决定 -->
+		<div class="cover-art">
+			{
+				artworks.map((art, index) => (
+					<img
+						class="art-slide"
+						data-art={index}
+						src={art.src}
+						width={art.width}
+						height={art.height}
+						alt=""
+						loading={index === 0 ? "eager" : "lazy"}
+						decoding="async"
+					/>
+				))
+			}
+			<p class="art-credit">
+				<span>Hatsune Miku · Art by KEI</span>
+				<span>
+					© Crypton Future Media, Inc. 2007 · <a
+						href="https://creativecommons.org/licenses/by-nc/3.0/"
+						target="_blank"
+						rel="license noreferrer">CC BY-NC 3.0</a
+					>
+				</span>
+			</p>
+		</div>
+	</div>
+
+	<!-- 滚动提示：点击跳到目录第二屏 -->
+	<a class="scroll-cue" href="#directory" aria-label="跳到目录">
+		<span>目录 / INDEX</span>
+		<span class="cue-line" aria-hidden="true"></span>
+		<span class="cue-arrow" aria-hidden="true">↓</span>
+	</a>
+
+	<script>
+		import "../scripts/clock";
+	</script>
+</header>
+
+<style>
+	/* 封面骨架：三行 grid（顶栏 / 主体 / 滚动提示），底部用 min-height 占满首屏 */
+	.cover {
+		position: relative;
+		display: grid;
+		grid-template-rows: auto 1fr auto;
+		gap: clamp(32px, 6vh, 72px);
+		min-height: 100vh;
+		min-height: 100svh;
+		padding: clamp(20px, 4vw, 44px) var(--gutter) clamp(24px, 4vw, 44px)
+			calc(var(--gutter) + clamp(0px, 3vw, 36px));
+		overflow: hidden;
+	}
+
+	/* 内容层始终压在水印之上 */
+	.topbar,
+	.cover-body,
+	.scroll-cue {
+		position: relative;
+		z-index: 1;
+	}
+
+	/* 巨型 39：初音梗，也是封面唯一的强装饰；被 .cover 的 overflow 裁切 */
+	.issue-mark {
+		position: absolute;
+		right: -0.04em;
+		bottom: -0.22em;
+		z-index: 0;
+		font-family: var(--font-display);
+		font-size: clamp(16rem, 38vw, 38rem);
+		line-height: 0.7;
+		letter-spacing: -0.05em;
+		color: var(--watermark);
+		pointer-events: none;
+		user-select: none;
+	}
+
+	/* 左侧书脊线：一条 1px 青色竖线，给封面一个装订边 */
+	.spine {
+		position: absolute;
+		left: var(--gutter);
+		top: clamp(56px, 8vh, 92px);
+		bottom: clamp(56px, 8vh, 92px);
+		z-index: 2;
+		width: 1px;
+		background: var(--teal);
+		opacity: 0.8;
+	}
+
+	/* 竖排标签：沿书脊从下往上读，只在桌面显示 */
+	.spine-label {
+		position: absolute;
+		left: calc(var(--gutter) - 20px);
+		top: 50%;
+		z-index: 1;
+		transform: translateY(-50%) rotate(180deg);
+		writing-mode: vertical-rl;
+		font-family: var(--font-mono);
+		font-size: 0.58rem;
+		letter-spacing: 0.28em;
+		color: var(--ink-soft);
+		opacity: 0.6;
+		pointer-events: none;
+		user-select: none;
+	}
+
+	/* 顶栏：等宽小字，全部大写，像杂志的出版信息 */
+	.topbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 12px 24px;
+		font-family: var(--font-mono);
+		font-size: clamp(0.6rem, 1vw, 0.72rem);
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+	}
+
+	.topbar-right {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: flex-end;
+		gap: 8px 18px;
+	}
+
+	/* 主题切换：看起来像一条带下划线的文字链接，而不是按钮 */
+	.theme-toggle {
+		padding: 0 0 2px;
+		border: 0;
+		border-bottom: 1px solid var(--line);
+		background: none;
+		font-family: var(--font-mono);
+		font-size: inherit;
+		letter-spacing: 0.12em;
+		color: var(--ink-soft);
+		cursor: pointer;
+		transition:
+			color 150ms var(--ease),
+			border-color 150ms var(--ease);
+	}
+
+	.theme-toggle:hover {
+		color: var(--teal-ink);
+		border-bottom-color: var(--teal);
+	}
+
+	.wordmark {
+		text-decoration: none;
+		letter-spacing: 0.24em;
+	}
+
+	.dateline {
+		margin: 0;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: flex-end;
+		gap: 0.55em;
+		color: var(--ink-soft);
+	}
+
+	.issue {
+		color: var(--teal-ink);
+	}
+
+	.today {
+		font-variant-numeric: tabular-nums;
+	}
+
+	.clock {
+		color: var(--ink);
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.06em;
+	}
+
+	.sep {
+		opacity: 0.5;
+	}
+
+	/* 主体两栏：左栏文字，右栏插画；两栏底部对齐 */
+	.cover-body {
+		display: grid;
+		grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.85fr);
+		gap: clamp(40px, 7vw, 100px);
+		align-items: end;
+		padding-top: clamp(24px, 6vh, 96px);
+		padding-bottom: clamp(16px, 4vh, 64px);
+	}
+
+	.intro {
+		min-width: 0;
+	}
+
+	/* 名字：整个页面的视觉重心，字号随视口缩放 */
+	.name {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: clamp(5rem, 16vw, 13rem);
+		font-weight: 400;
+		line-height: 0.82;
+		letter-spacing: -0.035em;
+	}
+
+	.dot {
+		color: var(--pink);
+	}
+
+	.tagline {
+		margin: clamp(20px, 3vw, 40px) 0 0;
+		display: flex;
+		align-items: center;
+		gap: 0.9em;
+		font-family: var(--font-display);
+		font-size: clamp(1.1rem, 2.2vw, 1.6rem);
+		letter-spacing: 0.01em;
+	}
+
+	.dash {
+		flex: none;
+		width: clamp(18px, 3vw, 32px);
+		height: 1px;
+		background: var(--teal);
+	}
+
+	/* 本期导读：像杂志封面上的头条，最多 36rem 宽 */
+	.cover-line {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		gap: 10px 18px;
+		align-items: baseline;
+		max-width: 36rem;
+		margin-top: clamp(28px, 4vh, 48px);
+		padding-top: 14px;
+		border-top: 1px solid var(--line);
+		text-decoration: none;
+	}
+
+	.cover-line-index {
+		font-family: var(--font-mono);
+		font-size: 0.62rem;
+		letter-spacing: 0.12em;
+		color: var(--teal-ink);
+		white-space: nowrap;
+	}
+
+	.cover-line-main {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		min-width: 0;
+	}
+
+	.cover-line-title {
+		font-family: var(--font-display);
+		font-size: clamp(1.1rem, 1.8vw, 1.35rem);
+		line-height: 1.3;
+	}
+
+	.cover-line-desc {
+		font-size: 0.9rem;
+		color: var(--ink-soft);
+	}
+
+	.cover-line-arrow {
+		color: var(--ink-soft);
+		transition:
+			transform 150ms var(--ease),
+			color 150ms var(--ease);
+	}
+
+	.cover-line:hover .cover-line-title {
+		text-decoration: underline;
+		text-decoration-color: var(--teal);
+		text-decoration-thickness: 1px;
+		text-underline-offset: 5px;
+	}
+
+	.cover-line:hover .cover-line-arrow {
+		transform: translate(3px, -3px);
+		color: var(--teal-ink);
+	}
+
+	/* 封面插画：底部对齐，图注在图片下方；只显示 html[data-art] 指定的那一张 */
+	.cover-art {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		justify-content: flex-end;
+		gap: 14px;
+		min-width: 0;
+		position: relative;
+		z-index: 1;
+	}
+
+	.art-slide {
+		width: auto;
+		height: auto;
+		max-width: 100%;
+		max-height: min(56vh, 500px);
+		object-fit: contain;
+	}
+
+	/* 图注：CC BY-NC 署名，紧贴插画，右对齐 */
+	.art-credit {
+		max-width: 34ch;
+		margin: 0;
+		text-align: right;
+		font-family: var(--font-mono);
+		font-size: 0.58rem;
+		line-height: 1.7;
+		letter-spacing: 0.06em;
+		color: var(--ink-soft);
+	}
+
+	.art-credit span {
+		display: block;
+	}
+
+	.art-credit a {
+		color: var(--teal-ink);
+		text-decoration: none;
+		border-bottom: 1px solid transparent;
+		transition: border-color 150ms var(--ease);
+	}
+
+	.art-credit a:hover {
+		border-bottom-color: var(--teal);
+	}
+
+	/* 滚动提示：文字 + 竖线 + 向下箭头 */
+	.scroll-cue {
+		display: inline-flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 10px;
+		width: max-content;
+		font-family: var(--font-mono);
+		font-size: 0.66rem;
+		letter-spacing: 0.12em;
+		color: var(--ink-soft);
+		text-decoration: none;
+	}
+
+	.cue-line {
+		width: 1px;
+		height: clamp(28px, 6vh, 56px);
+		background: var(--line);
+	}
+
+	.cue-arrow {
+		color: var(--teal-ink);
+		transition: transform 150ms var(--ease);
+	}
+
+	.scroll-cue:hover .cue-arrow {
+		transform: translateY(4px);
+	}
+
+	/* 860px：单栏，引言之后显示插画，隐藏桌面装饰 */
+	@media (max-width: 860px) {
+		.cover-body {
+			grid-template-columns: 1fr;
+			gap: clamp(32px, 6vh, 48px);
+			align-items: start;
+			padding-top: clamp(32px, 8vh, 80px);
+		}
+
+		.name {
+			font-size: clamp(4rem, 20vw, 7rem);
+		}
+
+		.issue-mark,
+		.spine-label {
+			display: none;
+		}
+
+		.cover-art {
+			align-items: center;
+			justify-content: flex-start;
+			margin-top: clamp(8px, 2vh, 20px);
+		}
+
+		.art-slide {
+			max-height: min(52vh, 420px);
+		}
+
+		.art-credit {
+			text-align: center;
+		}
+	}
+
+	/* 520px：顶栏改为纵向，日期与主题切换左对齐 */
+	@media (max-width: 520px) {
+		.topbar {
+			flex-direction: column;
+			align-items: flex-start;
+		}
+
+		.topbar-right,
+		.dateline {
+			justify-content: flex-start;
+		}
+	}
+</style>

@@ -1,0 +1,16 @@
+<!--
+  站点图标：初音青底 + 墨色 J + 粉色句点。
+  仅作 favicon 使用，不参与页面布局。
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+	<rect width="64" height="64" fill="#39c5bb" />
+	<text
+		x="25"
+		y="46"
+		font-family="Georgia, 'Times New Roman', serif"
+		font-size="40"
+		text-anchor="middle"
+		fill="#16201e"
+	>J</text>
+	<circle cx="45" cy="42" r="4.5" fill="#e85d9e" />
+</svg>

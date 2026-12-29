@@ -1,0 +1,255 @@
+---
+/**
+ * 子域目录（第二屏）。
+ *
+ * 控制内容：
+ * - 目录标题与计数；
+ * - 搜索框、空状态、清除按钮；
+ * - 条目列表（EntryRow）与「更多子域」提示。
+ *
+ * 交互：过滤、高亮、结果播报、键盘导航都在 scripts/directory.ts。
+ */
+import { getEntries } from "../data/entries";
+import EntryRow from "./EntryRow.astro";
+
+// 排序与编号由 getEntries() 统一处理；这里只统计 live / soon 数量。
+const entries = getEntries();
+const available = entries.filter((entry) => entry.status === "live").length;
+const upcoming = entries.length - available;
+const countText =
+	upcoming > 0
+		? `${available} 个可用 · ${upcoming} 个筹备中`
+		: `共 ${available} 个`;
+---
+
+<section
+	class="directory"
+	id="directory"
+	aria-labelledby="directory-title"
+	data-directory
+>
+	<!-- 目录头：标题 + INDEX + 可用/筹备中计数 -->
+	<header class="directory-head">
+		<h2 class="directory-title" id="directory-title">目录</h2>
+		<span class="directory-kicker" aria-hidden="true">INDEX</span>
+		<p class="directory-count" data-entry-count>{countText}</p>
+	</header>
+
+	<!-- 搜索框：输入即过滤；"/" 快捷键在 directory.ts 中聚焦 -->
+	<div class="search">
+		<label class="visually-hidden" for="entry-search">搜索子域</label>
+		<input
+			id="entry-search"
+			type="search"
+			placeholder="搜索子域、描述或拼音"
+			autocomplete="off"
+			spellcheck="false"
+			data-search-input
+			aria-controls="entry-list"
+		/>
+		<kbd aria-hidden="true">/</kbd>
+	</div>
+
+	<!-- 视觉隐藏的 aria-live：每次过滤后向读屏播报结果数 -->
+	<p
+		class="visually-hidden"
+		role="status"
+		aria-live="polite"
+		data-search-status
+	></p>
+
+	<!-- 条目列表：编号由渲染顺序生成，过滤时只隐藏行，不重新编号 -->
+	<ol class="entries" id="entry-list" data-entry-list>
+		{
+			entries.map((entry, index) => (
+				<EntryRow entry={entry} index={index} />
+			))
+		}
+	</ol>
+
+	<!-- 无结果状态：默认 hidden，由 directory.ts 按过滤结果切换 -->
+	<div class="empty" data-empty hidden>
+		<p>没有找到。换个词试试。</p>
+		<button type="button" data-clear>清除搜索</button>
+	</div>
+
+	<!-- 目录收尾：只有一条记录时，避免页面看起来像没做完 -->
+	<p class="more">
+		更多子域正在路上。
+		<a href="https://github.com/Jsenn123" target="_blank" rel="noreferrer"
+			>在 GitHub 上关注</a
+		>
+	</p>
+
+	<script>
+		import "../scripts/directory";
+	</script>
+</section>
+
+<style>
+	/* 目录区：与封面共用最大宽度和左右留白 */
+	.directory {
+		max-width: var(--max);
+		margin: 0 auto;
+		padding: clamp(64px, 10vh, 120px) var(--gutter);
+	}
+
+	/* 目录头：顶部细线把封面和目录分开 */
+	.directory-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 8px 16px;
+		border-top: 1px solid var(--line);
+		padding-top: clamp(20px, 3vw, 28px);
+	}
+
+	.directory-title {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: clamp(2rem, 4vw, 3rem);
+		font-weight: 400;
+		letter-spacing: -0.01em;
+	}
+
+	.directory-kicker {
+		font-family: var(--font-mono);
+		font-size: 0.66rem;
+		letter-spacing: 0.2em;
+		color: var(--teal-ink);
+	}
+
+	.directory-count {
+		margin: 0 0 0 auto;
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		color: var(--ink-soft);
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* 搜索框：只有底部一条细线，聚焦时变青并加一条 1px 阴影 */
+	.search {
+		position: relative;
+		display: flex;
+		align-items: center;
+		margin-top: clamp(32px, 5vw, 56px);
+		border-bottom: 1px solid var(--line);
+		transition:
+			border-color 150ms var(--ease),
+			box-shadow 150ms var(--ease);
+	}
+
+	.search:focus-within {
+		border-bottom-color: var(--teal-ink);
+		box-shadow: 0 1px 0 0 var(--teal-ink);
+	}
+
+	.search input {
+		width: 100%;
+		border: 0;
+		background: transparent;
+		padding: 18px 56px 18px 0;
+		font-size: clamp(1rem, 1.6vw, 1.15rem);
+		color: var(--ink);
+		outline: none;
+	}
+
+	.search input::placeholder {
+		color: var(--ink-soft);
+		opacity: 0.75;
+	}
+
+	/* 聚焦指示由父级的 border + box-shadow 承担，去掉默认 outline */
+	.search input:focus-visible {
+		outline: none;
+	}
+
+	/* "/" 快捷键提示；聚焦时淡出，避免和输入内容抢位置 */
+	.search kbd {
+		position: absolute;
+		right: 0;
+		padding: 2px 7px;
+		border: 1px solid var(--line);
+		border-radius: 2px;
+		font-family: var(--font-mono);
+		font-size: 0.68rem;
+		color: var(--ink-soft);
+		transition: opacity 150ms var(--ease);
+	}
+
+	.search:focus-within kbd {
+		opacity: 0;
+	}
+
+	.entries {
+		list-style: none;
+		margin: clamp(8px, 2vw, 16px) 0 0;
+		padding: 0;
+	}
+
+	/* 空状态：只在过滤结果为 0 时由 JS 取消 hidden */
+	.empty {
+		padding: clamp(40px, 8vh, 72px) 0;
+		font-family: var(--font-display);
+		color: var(--ink-soft);
+	}
+
+	.empty p {
+		margin: 0 0 16px;
+		font-size: clamp(1.1rem, 2vw, 1.35rem);
+	}
+
+	.empty button {
+		padding: 0;
+		border: 0;
+		border-bottom: 1px solid var(--teal-ink);
+		background: transparent;
+		color: var(--teal-ink);
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		letter-spacing: 0.06em;
+		cursor: pointer;
+	}
+
+	.empty button:hover {
+		color: var(--ink);
+		border-bottom-color: var(--pink);
+	}
+
+	/* 更多子域提示：等宽小字，链接 hover 时出现青色下划线 */
+	.more {
+		margin: clamp(28px, 4vh, 40px) 0 0;
+		font-family: var(--font-mono);
+		font-size: 0.68rem;
+		letter-spacing: 0.04em;
+		color: var(--ink-soft);
+	}
+
+	.more a {
+		color: var(--teal-ink);
+		text-decoration: none;
+		border-bottom: 1px solid transparent;
+		transition: border-color 150ms var(--ease);
+	}
+
+	.more a:hover {
+		border-bottom-color: var(--teal);
+	}
+
+	/* 移动端：隐藏 "/" 提示，计数换到下一行 */
+	@media (max-width: 720px) {
+		.search kbd {
+			display: none;
+		}
+
+		.search input {
+			padding-right: 0;
+			font-size: 1rem;
+		}
+
+		.directory-count {
+			width: 100%;
+			margin-left: 0;
+		}
+	}
+</style>
