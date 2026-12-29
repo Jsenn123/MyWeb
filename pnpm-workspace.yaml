@@ -1,3 +1,8 @@
 allowBuilds:
   esbuild: true
   workerd: true
+
+# 本项目是单包仓库：显式声明根目录为 workspace 包。
+# Cloudflare 构建镜像默认用 pnpm 9，它要求 pnpm-workspace.yaml 必须有非空的 packages 字段。
+packages:
+  - .
